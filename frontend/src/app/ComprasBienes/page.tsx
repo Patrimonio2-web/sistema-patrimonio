@@ -748,6 +748,34 @@ function ReportForm({
                 className="grid gap-1.5"
                 aria-label={`Estado del relevamiento, fila ${index + 1}`}
               >
+                {Number.isInteger(item.cantidad) && item.cantidad > 1 && (
+                  <button
+                    type="button"
+                    disabled={items.length >= 200}
+                    onClick={() => {
+                      const value = item.valor_compra;
+                      if (value && !/^\d+(\.\d{1,2})?$/.test(value)) {
+                        toast.error("Ingresá un importe válido con hasta dos decimales antes de separar.");
+                        return;
+                      }
+                      setItems((current) => {
+                        const original = current[index];
+                        if (!original || original.cantidad <= 1 || current.length >= 200) return current;
+                        const totalCents = Math.round(Number(original.valor_compra || 0) * 100);
+                        const unitCents = Math.floor(totalCents / original.cantidad);
+                        const hasValue = original.valor_compra != null && original.valor_compra !== "";
+                        const first = { ...original, cantidad: 1, valor_compra: hasValue ? (unitCents / 100).toFixed(2) : original.valor_compra };
+                        const remaining = { ...original, id: undefined, orden: undefined, cantidad: original.cantidad - 1, estado_relevamiento: "", valor_compra: hasValue ? ((totalCents - unitCents) / 100).toFixed(2) : original.valor_compra };
+                        return [...current.slice(0, index), first, remaining, ...current.slice(index + 1)];
+                      });
+                      toast.success("Fila separada: elegí el estado de cada grupo. Revisá los importes repartidos.");
+                    }}
+                    className="rounded-md border border-cyan-600 px-2 py-2 text-xs font-bold text-cyan-800 disabled:opacity-50 dark:text-cyan-200"
+                  >
+                    Separar por estado
+                  </button>
+                )}
+                {item.cantidad > 1 && <p className="text-[11px] text-slate-500 dark:text-slate-400">Separá 1 unidad del resto para indicar estados distintos. El importe se reparte conservando el total.</p>}
                 {SURVEY_STATES.map((state) => {
                   const active = item.estado_relevamiento === state;
                   return (
