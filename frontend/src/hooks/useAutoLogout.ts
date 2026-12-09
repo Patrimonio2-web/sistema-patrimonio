@@ -5,7 +5,7 @@ import { toast } from "react-hot-toast";
 import { logout, me } from "@/services/authService";
 import { clearAuthUser } from "@/services/authRole";
 
-const DEFAULT_IDLE_TIMEOUT_MS = 10 * 60 * 1000;
+const DEFAULT_IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 const HEARTBEAT_INTERVAL_MS = 60 * 1000;
 const LOGIN_PATH = "/Login";
 const ACTIVITY_EVENTS = [
