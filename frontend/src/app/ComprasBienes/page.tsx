@@ -78,6 +78,7 @@ function emptyItem(): CompraBienItem {
     fecha_listado: "",
     estado_relevamiento: "",
     proveedor: "",
+    observacion: "",
     valor_compra: "",
   };
 }
@@ -727,6 +728,10 @@ function ReportForm({
                 </select>
                 <button type="button" onClick={onManageProviders} title="Administrar proveedores" aria-label="Administrar proveedores" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md border border-slate-300 text-cyan-800 hover:bg-cyan-50 dark:border-slate-600 dark:text-cyan-300 dark:hover:bg-slate-800"><Plus className="h-4 w-4" /></button>
               </div>
+              <label className="block text-xs font-bold">
+                Observación del bien (opcional)
+                <textarea maxLength={2000} value={item.observacion ?? ""} onChange={(event) => updateItem(index, "observacion", event.target.value)} placeholder="Detalle particular de este bien" className={`${textareaClass} mt-1`} />
+              </label>
               </div>
               <input type="number" min="0" max="999999999999.99" step="0.01" inputMode="decimal" value={item.valor_compra ?? ""} onChange={(event) => updateItem(index, "valor_compra", event.target.value)} aria-label={`Valor de compra en pesos, fila ${index + 1}`} placeholder="Opcional" className={fieldClass} />
               <PurchaseDateInput
@@ -1014,6 +1019,7 @@ function ReportDetail({
                 <td className="whitespace-pre-wrap border-r border-slate-200 p-3 dark:border-slate-700">
                   {item.descripcion_factura}
                   {item.proveedor && <span className="mt-2 block text-xs font-bold text-cyan-800 dark:text-cyan-300">Proveedor: {item.proveedor}</span>}
+                  {item.observacion && <span className="mt-2 block text-sm"><strong>Observación del bien:</strong> {item.observacion}</span>}
                 </td>
                 <td className="border-r border-slate-200 p-3 text-right font-semibold dark:border-slate-700">{formatMoney(item.valor_compra)}</td>
                 <td className="border-r border-slate-200 p-3 dark:border-slate-700">

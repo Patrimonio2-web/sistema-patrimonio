@@ -12,6 +12,7 @@ export type CompraBienItem = {
   fecha_listado: string;
   estado_relevamiento: string;
   proveedor?: string;
+  observacion?: string | null;
   valor_compra?: string | null;
 };
 

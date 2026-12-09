@@ -198,6 +198,7 @@ export default function ImprimirComprasBienesPage() {
                 </td>
                 <td className="whitespace-pre-wrap break-words border-2 border-black p-1 text-center">
                   {item.descripcion_factura}
+                  {item.observacion && <div className="mt-1 whitespace-pre-wrap break-words text-left"><strong>Observación:</strong> {item.observacion}</div>}
                 </td>
                 <td className="break-words border-2 border-black p-1 text-center font-semibold">
                   {item.proveedor || "-"}

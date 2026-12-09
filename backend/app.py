@@ -1580,6 +1580,7 @@ def _ensure_compras_bienes_tables():
             fecha_listado DATE NOT NULL,
             estado_relevamiento TEXT NOT NULL,
             proveedor VARCHAR(250),
+            observacion TEXT,
             valor_compra NUMERIC(14, 2),
             FOREIGN KEY(reporte_id) REFERENCES compras_bienes_reportes(id) ON DELETE CASCADE
         )
@@ -1599,6 +1600,8 @@ def _ensure_compras_bienes_tables():
         db.session.execute(text("ALTER TABLE compras_bienes_items ADD COLUMN proveedor VARCHAR(250)"))
     if "valor_compra" not in item_columns:
         db.session.execute(text("ALTER TABLE compras_bienes_items ADD COLUMN valor_compra NUMERIC(14, 2)"))
+    if "observacion" not in item_columns:
+        db.session.execute(text("ALTER TABLE compras_bienes_items ADD COLUMN observacion TEXT"))
     db.session.execute(text(f"""
         CREATE TABLE IF NOT EXISTS compras_bienes_proveedores (
             id {id_sql},
@@ -1691,6 +1694,7 @@ def _compras_payload(data):
             "fecha_listado": fecha_listado,
             "estado_relevamiento": _compras_text(raw, "estado_relevamiento", 1000),
             "proveedor": _compras_text(raw, "proveedor", 250, required=False),
+            "observacion": _compras_text(raw, "observacion", 2000, required=False),
             "valor_compra": valor_compra,
         })
     return anio, mes, _compras_text(data, "observaciones", 5000, required=False), items
@@ -1727,10 +1731,10 @@ def _insert_compras_items(reporte_id, items):
         db.session.execute(text("""
             INSERT INTO compras_bienes_items (
                 reporte_id, orden, posible_ubicacion, cantidad,
-                descripcion_factura, fecha_compra, fecha_listado, estado_relevamiento, proveedor, valor_compra
+                descripcion_factura, fecha_compra, fecha_listado, estado_relevamiento, proveedor, valor_compra, observacion
             ) VALUES (
                 :reporte_id, :orden, :posible_ubicacion, :cantidad,
-                :descripcion_factura, :fecha_compra, :fecha_listado, :estado_relevamiento, :proveedor, :valor_compra
+                :descripcion_factura, :fecha_compra, :fecha_listado, :estado_relevamiento, :proveedor, :valor_compra, :observacion
             )
         """), {"reporte_id": reporte_id, "orden": index, **item})
 
@@ -1865,7 +1869,7 @@ def obtener_compras_bienes_reporte(reporte_id):
         return jsonify({"error": "Reporte no encontrado"}), 404
     items = db.session.execute(text("""
         SELECT id, orden, posible_ubicacion, cantidad, descripcion_factura,
-               fecha_compra, fecha_listado, estado_relevamiento, proveedor, valor_compra
+               fecha_compra, fecha_listado, estado_relevamiento, proveedor, valor_compra, observacion
         FROM compras_bienes_items WHERE reporte_id = :id ORDER BY orden, id
     """), {"id": reporte_id}).mappings().all()
     messages = db.session.execute(text("""
@@ -1894,18 +1898,20 @@ def actualizar_compras_bienes_reporte(reporte_id):
     try:
         _ensure_compras_bienes_tables()
         data = request.get_json(silent=True) or {}
-        existing_values = dict(db.session.execute(text(
-            "SELECT id, valor_compra FROM compras_bienes_items WHERE reporte_id = :id"
-        ), {"id": reporte_id}).all())
+        existing_values = {row["id"]: dict(row) for row in db.session.execute(text(
+            "SELECT id, valor_compra, observacion FROM compras_bienes_items WHERE reporte_id = :id"
+        ), {"id": reporte_id}).mappings().all()}
         raw_items = data.get("items")
         for raw in raw_items if isinstance(raw_items, list) else []:
-            if isinstance(raw, dict) and "valor_compra" not in raw:
+            if isinstance(raw, dict):
                 try:
                     old_id = int(raw.get("id"))
                 except (TypeError, ValueError):
                     continue
                 if old_id in existing_values:
-                    raw["valor_compra"] = existing_values[old_id]
+                    for field in ("valor_compra", "observacion"):
+                        if field not in raw:
+                            raw[field] = existing_values[old_id][field]
         anio, mes, observaciones, items = _compras_payload(data)
         updated = db.session.execute(text("""
             UPDATE compras_bienes_reportes
